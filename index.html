@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Scrum & Agile Pro - 36 Câu</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: #1e1e2e; color: #cdd6f4; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background-color: #313244; padding: 25px; border-radius: 16px; width: 100%; max-width: 750px; box-shadow: 0 15px 35px rgba(0,0,0,0.4); border: 1px solid #45475a; }
+        .top-bar { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 0.9rem; color: #a6adc8; border-bottom: 1px solid #45475a; padding-bottom: 10px; }
+        .question-text { font-size: 1.15rem; font-weight: bold; margin-bottom: 15px; color: #f5c2e7; line-height: 1.5; }
+        .instruction { font-size: 0.85rem; color: #94e2d5; margin-bottom: 15px; font-style: italic; }
+        
+        /* Trắc nghiệm */
+        .options-grid { display: grid; gap: 10px; margin-bottom: 20px; }
+        .option-btn { background: #45475a; border: 2px solid transparent; color: #cdd6f4; padding: 12px 15px; border-radius: 8px; text-align: left; cursor: pointer; transition: 0.2s; }
+        .option-btn.selected { border-color: #89b4fa; background: #313244; color: #89b4fa; font-weight: bold; }
+        
+        /* Điền khuyết */
+        .fill-area { line-height: 2.8; margin-bottom: 20px; font-size: 1.1rem; background: #181825; padding: 20px; border-radius: 10px; }
+        .blank { display: inline-block; min-width: 130px; border-bottom: 2px solid #f9e2af; color: #f9e2af; text-align: center; margin: 0 5px; cursor: pointer; font-weight: bold; min-height: 30px; }
+        .word-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; background: #11111b; padding: 15px; border-radius: 10px; }
+        .word-chip { background: #fab387; color: #11111b; padding: 8px 14px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 0.9rem; }
+        .word-chip:disabled { opacity: 0.2; cursor: not-allowed; filter: grayscale(1); }
+
+        .feedback { padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; font-weight: bold; }
+        .correct { background: rgba(166, 227, 161, 0.1); border: 1px solid #a6e3a1; color: #a6e3a1; }
+        .wrong { background: rgba(243, 139, 168, 0.1); border: 1px solid #f38ba8; color: #f38ba8; }
+        
+        .actions { display: flex; gap: 10px; }
+        .btn { padding: 12px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; flex: 1; transition: 0.2s; }
+        .btn-main { background: #89b4fa; color: #11111b; }
+        .btn-next { background: #a6e3a1; color: #11111b; display: none; }
+        .btn-sec { background: #45475a; color: #cdd6f4; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <span id="progress">Đang tải...</span>
+        <span id="score">Đúng: 0</span>
+    </div>
+    <div id="quiz-content"></div>
+    <div id="feedback" class="feedback"></div>
+    <div class="actions">
+        <button id="btnCheck" class="btn btn-main" onclick="checkAnswer()">Kiểm tra</button>
+        <button id="btnNext" class="btn btn-next" onclick="nextQuestion()">Tiếp theo ➔</button>
+        <button class="btn btn-sec" onclick="shuffleAndReset()">🔀 Trộn câu hỏi</button>
+    </div>
+</div>
+
+<script>
+    const allData = [
+        { type: "fill", q: "Kiểm thử chấp nhận do (1) ___, (2) ___ hoặc đội ngũ nghiệp vụ thực hiện.", a: ["Khách hàng", "Product Owner"], b: ["Dev Team", "Scrum Master"] },
+        { type: "single", q: "Họp cải tiến Sprint (Retrospective) cho Sprint 4 tuần diễn ra trong bao lâu?", options: ["1 giờ", "2 giờ", "3 giờ", "4 giờ"], a: [2] },
+        { type: "fill", q: "SM giúp nhóm tự tìm hiểu giải pháp cải tiến và (1) ___ đưa ra câu trả lời.", a: ["Không"], b: ["Luôn", "Sẽ"] },
+        { type: "single", q: "Mối quan hệ giữa Agile và Scrum?", options: ["Agile là framework, Scrum là tư duy", "Agile là tư duy, Scrum là framework thực thi", "Hai cái là một"], a: [1] },
+        { type: "fill", q: "Sprint là một khung thời gian (1) ___ (thường 1-4 tuần) để tạo ra (2) ___.", a: ["Cố định", "Increment"], b: ["Linh hoạt", "Tài liệu"] },
+        { type: "single", q: "Product Backlog là gì?", options: ["Danh sách các lỗi cần sửa", "Danh sách ưu tiên các tính năng cần có của sản phẩm", "Kế hoạch chi tiết của cả năm"], a: [1] },
+        { type: "fill", q: "Sprint Backlog là danh sách các mục được chọn từ (1) ___ cộng với kế hoạch để tạo ra (2) ___.", a: ["Product Backlog", "Increment"], b: ["User Story", "Tài liệu"] },
+        { type: "single", q: "Increment (Phần tăng trưởng) phải ở trạng thái nào cuối Sprint?", options: ["Hoàn thành và sử dụng được", "Bản nháp", "Đang code"], a: [0] },
+        { type: "multi", q: "Có những vai trò nào trong Scrum Team?", options: ["Product Owner", "Project Manager", "Scrum Master", "Development Team", "CEO"], a: [0, 2, 3] },
+        { type: "fill", q: "Product Owner làm nhiệm vụ tối ưu hóa (1) ___ của sản phẩm và quản lý (2) ___.", a: ["Giá trị", "Product Backlog"], b: ["Tiến độ", "Nhân sự"] },
+        { type: "single", q: "Scrum Master làm gì?", options: ["Giao việc cho từng người", "Bảo vệ nhóm khỏi rào cản và giúp nhóm hiểu Scrum", "Báo cáo tiến độ cho khách hàng"], a: [1] },
+        { type: "single", q: "Daily Scrum diễn ra trong bao lâu?", options: ["5 phút", "15 phút", "30 phút"], a: [1] },
+        { type: "fill", q: "Sprint Planning dùng để xác định (1) ___ và (2) ___ của Sprint đó.", a: ["Mục tiêu", "Kế hoạch"], b: ["Ngân sách", "Nhân sự"] },
+        { type: "single", q: "Sprint Review diễn ra khi nào?", options: ["Đầu Sprint", "Giữa Sprint", "Cuối Sprint để demo sản phẩm"], a: [2] },
+        { type: "fill", q: "Sprint Retrospective tập trung vào việc cải tiến (1) ___ và (2) ___ của nhóm.", a: ["Quy trình", "Con người"], b: ["Mã nguồn", "Tính năng"] },
+        { type: "single", q: "User Story là gì?", options: ["Một bản đặc tả kỹ thuật", "Yêu cầu dưới góc nhìn của người dùng", "Báo cáo lỗi"], a: [1] },
+        { type: "multi", q: "Ưu điểm của Agile là gì?", options: ["Thích nghi nhanh", "Phát hành sản phẩm sớm", "Không cần họp hành", "Khách hàng hài lòng"], a: [0, 1, 3] },
+        { type: "single", q: "Nhược điểm của Agile?", options: ["Quá nhiều tài liệu", "Khó dự đoán chi phí/thời gian chính xác từ đầu", "Làm việc chậm"], a: [1] },
+        { type: "single", q: "Scrum có phù hợp mọi dự án không?", options: ["Có, mọi lúc", "Không, chỉ phù hợp dự án có nhiều biến động/phức tạp"], a: [1] },
+        { type: "fill", q: "Khi Sprint bị trễ deadline, cần thảo luận với (1) ___ để điều chỉnh (2) ___.", a: ["Product Owner", "Phạm vi"], b: ["Khách hàng", "Thời gian"] },
+        { type: "single", q: "Điểm khác biệt lớn nhất giữa PO và PM truyền thống?", options: ["PO quản lý con người", "PO tập trung vào giá trị sản phẩm và Backlog", "PM không biết code"], a: [1] },
+        { type: "single", q: "Scrum Master có phải Leader của team không?", options: ["Có, quyền cao nhất", "Không, họ là Servant Leader (người phục vụ)"], a: [1] },
+        { type: "single", q: "Agile có cần Estimation (ước lượng) không?", options: ["Không cần vì thay đổi suốt", "Có, để dự báo khả năng hoàn thành của nhóm"], a: [1] },
+        { type: "single", q: "Sprint đang chạy có được thêm task mới không?", options: ["Được thêm thoải mái", "Không, nếu làm ảnh hưởng đến Sprint Goal"], a: [1] },
+        { type: "fill", q: "Nếu Planning estimate sai, team thảo luận với (1) ___ để dời bớt task hoặc thay đổi (2) ___.", a: ["PO", "Kế hoạch"], b: ["SM", "Lương"] },
+        { type: "single", q: "Team commit quá nhiều Story thì xử lý sao?", options: ["Rút kinh nghiệm và điều chỉnh phạm vi ngay", "Ép làm thêm giờ"], a: [0] },
+        { type: "single", q: "Ai có quyền thay đổi Product Backlog?", options: ["Toàn đội", "Chỉ Product Owner"], a: [1] },
+        { type: "fill", q: "Khi nhiều Stakeholder yêu cầu khác nhau, PO ưu tiên dựa trên (1) ___ và (2) ___.", a: ["Giá trị", "Rủi ro"], b: ["Chức vụ", "Thời gian"] },
+        { type: "single", q: "Scrum Master có được giao task coding không?", options: ["Tuyệt đối không", "Có thể, nếu họ là một phần của Development Team"], a: [1] },
+        { type: "multi", q: "Yếu tố chính để đánh giá Priority (độ ưu tiên)?", options: ["Giá trị kinh doanh", "Rủi ro", "Độ khó/Công sức", "Ai yêu cầu trước"], a: [0, 1, 2] },
+        { type: "single", q: "Nếu Sprint đang chạy, PO có được thay đổi yêu cầu không?", options: ["Có, PO là sếp", "Chỉ khi không làm ảnh hưởng đến Sprint Goal và team đồng ý"], a: [1] },
+        { type: "fill", q: "Nếu PO không rõ yêu cầu, nhóm sẽ gặp (1) ___ và sản phẩm dễ bị (2) ___.", a: ["Rủi ro", "Sai lệch"], b: ["Thành công", "Chậm"] },
+        { type: "single", q: "Có nên có nhiều Product Owner cho 1 sản phẩm không?", options: ["Có, càng nhiều càng tốt", "Không, chỉ nên có 1 người để tránh xung đột quyết định"], a: [1] },
+        { type: "single", q: "Làm sao biết team đang làm Scrum đúng?", options: ["Team luôn bận", "Dựa trên kết quả Increment và sự cải tiến sau mỗi Sprint"], a: [1] },
+        { type: "single", q: "Có nên thay đổi team trong Sprint không?", options: ["Nên đổi liên tục", "Không nên, vì làm mất sự ổn định và hiệu suất nhóm"], a: [1] },
+        { type: "fill", q: "Điều quan trọng nhất Scrum: (1) ___ mang lại cho khách hàng và (2) ___.", a: ["Giá trị", "Khả năng thích nghi"], b: ["Tiền bạc", "Tài liệu chi tiết"] }
+    ];
+
+    let questions = [];
+    let currentIdx = 0, score = 0, selectedChoices = [], fillAnswers = [];
+
+    function shuffleAndReset() {
+        questions = [...allData].sort(() => Math.random() - 0.5);
+        currentIdx = 0; score = 0;
+        document.getElementById("score").innerText = `Đúng: 0`;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const item = questions[currentIdx];
+        const container = document.getElementById("quiz-content");
+        document.getElementById("progress").innerText = `Câu ${currentIdx + 1} / ${questions.length}`;
+        document.getElementById("feedback").style.display = "none";
+        document.getElementById("btnNext").style.display = "none";
+        document.getElementById("btnCheck").style.display = "block";
+        selectedChoices = []; fillAnswers = [];
+
+        let html = `<div class="question-text">${item.q}</div>`;
+        if (item.type === "single" || item.type === "multi") {
+            html += `<div class="instruction">${item.type === "single" ? "Chọn 1 đáp án" : "Chọn các đáp án đúng"}</div><div class="options-grid">`;
+            item.options.forEach((opt, i) => html += `<button class="option-btn" onclick="toggleChoice(${i})">${opt}</button>`);
+            html += `</div>`;
+        } else if (item.type === "fill") {
+            html += `<div class="instruction">Chạm từ bên dưới điền vào chỗ trống</div>`;
+            let qText = item.q;
+            item.a.forEach((_, i) => {
+                qText = qText.replace("___", `<span class="blank" id="blank-${i}" onclick="clearBlank(${i})"></span>`);
+                fillAnswers.push(null);
+            });
+            html += `<div class="fill-area">${qText}</div><div class="word-bank">`;
+            const bank = [...item.a, ...item.b].sort(() => Math.random() - 0.5);
+            bank.forEach(word => html += `<button class="word-chip" onclick="selectWord('${word}', this)">${word}</button>`);
+            html += `</div>`;
+        }
+        container.innerHTML = html;
+    }
+
+    function toggleChoice(i) {
+        const item = questions[currentIdx];
+        const btns = document.querySelectorAll(".option-btn");
+        if (item.type === "single") {
+            selectedChoices = [i];
+            btns.forEach((btn, idx) => btn.classList.toggle("selected", idx === i));
+        } else {
+            if (selectedChoices.includes(i)) selectedChoices = selectedChoices.filter(x => x !== i);
+            else selectedChoices.push(i);
+            btns[i].classList.toggle("selected");
+        }
+    }
+
+    function selectWord(word, btn) {
+        const emptyIdx = fillAnswers.indexOf(null);
+        if (emptyIdx !== -1) {
+            fillAnswers[emptyIdx] = word;
+            document.getElementById(`blank-${emptyIdx}`).innerText = word;
+            btn.disabled = true;
+        }
+    }
+
+    function clearBlank(i) {
+        const word = fillAnswers[i];
+        if (!word) return;
+        fillAnswers[i] = null;
+        document.getElementById(`blank-${i}`).innerText = "";
+        document.querySelectorAll(".word-chip").forEach(btn => { if (btn.innerText === word) btn.disabled = false; });
+    }
+
+    function checkAnswer() {
+        const item = questions[currentIdx];
+        let correct = false;
+        if (item.type === "single" || item.type === "multi") {
+            if (selectedChoices.length === 0) return alert("Vui lòng chọn đáp án!");
+            correct = JSON.stringify([...selectedChoices].sort()) === JSON.stringify([...item.a].sort());
+        } else {
+            if (fillAnswers.includes(null)) return alert("Vui lòng điền đủ!");
+            correct = JSON.stringify(fillAnswers) === JSON.stringify(item.a);
+        }
+
+        const fb = document.getElementById("feedback");
+        fb.style.display = "block";
+        if (correct) {
+            fb.className = "feedback correct"; fb.innerText = "✔ Tuyệt vời! Chính xác.";
+            score++; document.getElementById("score").innerText = `Đúng: ${score}`;
+        } else {
+            fb.className = "feedback wrong";
+            const ansText = item.type === "fill" ? item.a.join(" | ") : item.a.map(i => item.options[i]).join(", ");
+            fb.innerText = `✘ Sai rồi. Đáp án: ${ansText}`;
+        }
+        document.getElementById("btnCheck").style.display = "none";
+        document.getElementById("btnNext").style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < questions.length) renderQuestion();
+        else alert(`Hoàn thành! Bạn đúng ${score}/${questions.length} câu.`);
+    }
+
+    shuffleAndReset();
+</script>
+</body>
+</html>
